@@ -2,6 +2,7 @@
   "name": "identra",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Identra: identity integration and simulation platform for IAM and IGA testing",
   "workspaces": [
     "server",

@@ -156,4 +156,5 @@ after the tests pass and publishes it to `ghcr.io/rakeshvadnala/identra` from `m
 
 ## License
 
-Not chosen yet. Add one before publishing the repository.
+[MIT](LICENSE). You can use, change and share Identra, including commercially, as long as
+you keep the copyright and license notice.
