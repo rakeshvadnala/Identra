@@ -1,0 +1,21 @@
+{
+  "name": "identra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Identra: identity integration and simulation platform for IAM and IGA testing",
+  "workspaces": [
+    "server"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "npm run dev -w server",
+    "build": "npm run build -w server",
+    "start": "npm run start -w server",
+    "test": "npm test -w server",
+    "typecheck": "npm run typecheck -w server",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:deploy": "npm run db:deploy -w server"
+  }
+}

@@ -1,0 +1,21 @@
+# Local PostgreSQL for development. Credentials are for local use only.
+# Port 5433 avoids clashing with a PostgreSQL already installed on 5432.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: identra
+      POSTGRES_PASSWORD: identra
+      POSTGRES_DB: identra
+    ports:
+      - "5433:5432"
+    volumes:
+      - identra-pg:/var/lib/postgresql/data
+      - ./scripts/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U identra"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  identra-pg:
