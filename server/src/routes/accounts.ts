@@ -73,6 +73,11 @@ export function accountsRouter(db: Db) {
       if (typeof ent !== "string" || !isUuid(ent)) throw new HttpError(400, "Invalid query parameter", "entitlementId must be a UUID");
       where.entitlements = { some: { entitlementId: ent } };
     }
+    const owner = req.query.identityStatus;
+    if (owner !== undefined) {
+      if (owner !== "active" && owner !== "inactive" && owner !== "terminated") throw new HttpError(400, "Invalid query parameter", "identityStatus must be active, inactive or terminated");
+      where.identity = { status: owner };
+    }
     const [items, total] = await Promise.all([
       db.account.findMany({ where, orderBy, skip, take, include: { application: accountDetail.application, identity: accountDetail.identity } }),
       db.account.count({ where }),

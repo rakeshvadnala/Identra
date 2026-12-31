@@ -6,8 +6,8 @@ entitlements, so you can test integrations with SailPoint IdentityIQ, SailPoint
 Identity Security Cloud, Saviynt Enterprise Identity Cloud, or any REST or SCIM 2.0
 client, without a live enterprise environment.
 
-> **Status: Phase 3 of 6.** REST and SCIM 2.0 APIs, sample data, and joiner/mover/leaver/rehire
-> simulation with event history and an audit log. See [docs/api.md](docs/api.md) for usage and
+> **Status: Phase 4 of 6.** REST and SCIM 2.0 APIs, sample data, joiner/mover/leaver/rehire
+> simulation with event history and an audit log, and an admin UI. See [docs/api.md](docs/api.md) for usage and
 > [docs/architecture.md](docs/architecture.md) for the design and roadmap.
 
 ## Requirements
@@ -23,8 +23,12 @@ cp .env.example .env        # then adjust DATABASE_URL if needed
 docker compose up -d        # local PostgreSQL on port 5433 (skip if you have your own)
 npm run db:deploy           # apply migrations
 npm run db:seed             # load sample data (deletes existing data)
-npm run dev                 # http://localhost:3000/health
+npm run build -w web        # build the admin UI once (the API serves it)
+npm run dev                 # http://localhost:3000
 ```
+
+To work on the UI with hot reload, run `npm run dev` and `npm run dev:web` together and
+open http://localhost:5173. Vite forwards API calls to port 3000.
 
 ### Using an installed PostgreSQL instead of Docker
 
@@ -47,8 +51,9 @@ TEST_DATABASE_URL=postgresql://identra:choose-a-local-password@localhost:5432/id
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Start the API with reload on change |
-| `npm run build` / `npm start` | Compile to `server/dist` / run the compiled server |
+| `npm run dev` | Start the API (and the built UI) with reload on change |
+| `npm run dev:web` | Start the UI dev server on port 5173 |
+| `npm run build` / `npm start` | Build the UI and the server / run the compiled server, which also serves the UI |
 | `npm test` | Unit tests, plus database tests when `TEST_DATABASE_URL` is set (migrations are applied to that database first) |
 | `npm run typecheck` | TypeScript check without emitting |
 | `npm run db:migrate` | Create and apply a new migration after editing `server/prisma/schema.prisma` |
@@ -79,9 +84,11 @@ deployments, set real environment variables instead.
 | `GET /health` | Version and database status. `200` when the database answers, `503` when it doesn't. |
 | `/api/v1/identities`, `/applications`, `/accounts`, `/entitlements`, `/groups` | REST resources, see [docs/api.md](docs/api.md) |
 | `/api/v1/lifecycle/{joiner,mover,leaver,rehire}`, `/lifecycle/events`, `/birthright-rules`, `/audit` | Lifecycle simulation and history |
+| `/api/v1/stats`, `/api/v1/system`, `POST /api/v1/system/reset` | Dashboard figures, instance info, reset to sample data |
 | `/scim/v2/{applicationKey}/Users`, `/Groups`, `/Schemas`, ... | SCIM 2.0 service per application |
 
-Errors use RFC 9457 problem details (`application/problem+json`).
+Errors use RFC 9457 problem details (`application/problem+json`). Any other browser
+navigation returns the admin UI.
 
 ## Project layout
 
@@ -95,7 +102,11 @@ server/
     app.ts           Express app (createApp is used by tests)
     index.ts         process entry point
     http/errors.ts   problem+json errors
+    routes/          REST resources, lifecycle, audit, system
+    scim/            SCIM 2.0 service, filter parser, PATCH
+    lifecycle.ts     joiner/mover/leaver/rehire engine
   test/              Vitest tests
+web/                 admin UI (React + Vite), built into web/dist
 docs/                architecture and guides
 .github/workflows/   CI
 ```

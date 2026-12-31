@@ -35,7 +35,7 @@ List filters:
 
 - **identities:** `status`, `department`, `title`, `location`, `managerId`, `employeeId`, `email`
 - **applications:** `type`, `provisioningMode`, `enabled`, `key`
-- **accounts:** `applicationId`, `identityId`, `status`, `nativeId`, `entitlementId` (members of an entitlement)
+- **accounts:** `applicationId`, `identityId`, `status`, `nativeId`, `entitlementId` (members of an entitlement), `identityStatus` (owner's status)
 - **entitlements:** `applicationId`, `type`, `privileged`, `sensitivity`, `value`
 
 ### Identities

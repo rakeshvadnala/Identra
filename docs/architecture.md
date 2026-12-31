@@ -15,7 +15,7 @@ other projects.
 | API server | Node.js 24, Express 5, TypeScript | `server/` |
 | Database | PostgreSQL 17+, Prisma 7 | schema in `server/prisma/schema.prisma` |
 | Validation and API docs | Zod; OpenAPI generated from the same schemas | Phase 2 and 5 |
-| Admin UI | React, Vite, TanStack Table, Recharts | `web/`, Phase 4; built into the server's static files |
+| Admin UI | React and Vite; plain tables and CSS bar charts, no UI or chart library | `web/`, built to `web/dist` and served by the API server |
 | Tests | Vitest, Supertest, real PostgreSQL | `server/test/` |
 | CI/CD | GitHub Actions | `.github/workflows/` |
 
@@ -140,6 +140,6 @@ table; that is cheaper to add before Phase 2 than after.
 2. REST APIs for identities, accounts, applications, groups and entitlements; SCIM 2.0;
    sample data. **(done)**
 3. Lifecycle engine, birthright rules, dry runs, event history, audit log. **(done)**
-4. Admin UI and dashboards.
+4. Admin UI and dashboards. **(done)**
 5. Authentication methods, scopes, admin sessions, rate limiting, OpenAPI docs.
 6. Container image, Render and Neon deployment, Pages docs site.
