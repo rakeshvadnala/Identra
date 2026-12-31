@@ -79,3 +79,25 @@ describe("redactUrl", () => {
     expect(redactUrl("/identities?department=Finance")).toBe("/identities?department=Finance");
   });
 });
+
+describe("API reference", () => {
+  it("serves an OpenAPI 3.1 document and Swagger UI without credentials", async () => {
+    const spec = await request(appWithDb(true)).get("/api/docs/openapi.json");
+    expect(spec.status).toBe(200);
+    expect(spec.body.openapi).toBe("3.1.0");
+    expect(Object.keys(spec.body.paths)).toEqual(expect.arrayContaining(["/api/v1/identities", "/api/v1/lifecycle/joiner", "/oauth/token", "/scim/v2/{appKey}/Users"]));
+    for (const [path, item] of Object.entries<any>(spec.body.paths)) {
+      for (const [method, op] of Object.entries<any>(item)) {
+        if (method !== "parameters") expect(op.responses, `${method} ${path}`).toBeTruthy();
+      }
+    }
+    // coerced dates are documented as dates, not as "anything"
+    const identity = spec.body.paths["/api/v1/identities"].post.requestBody.content["application/json"].schema;
+    expect(identity.properties.hireDate.anyOf[0]).toEqual({ type: "string", format: "date" });
+    expect(identity.required).toEqual(expect.arrayContaining(["employeeId", "email"]));
+
+    const page = await request(appWithDb(true)).get("/api/docs/");
+    expect(page.type).toBe("text/html");
+    expect((await request(appWithDb(true)).get("/api/docs/assets/swagger-ui-bundle.js")).status).toBe(200);
+  });
+});

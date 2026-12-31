@@ -21,7 +21,7 @@ const create = z
   .strict();
 // attributes are merged on update; a null value removes that attribute.
 const update = create.omit({ applicationId: true, entitlementIds: true }).partial();
-const grantBody = z.object({ entitlementIds: z.array(z.uuid()).min(1).max(1000) }).strict();
+export const grantBody = z.object({ entitlementIds: z.array(z.uuid()).min(1).max(1000) }).strict();
 
 const LIST = {
   filters: { applicationId: "uuid", identityId: "uuid", status: ["enabled", "disabled"], nativeId: "string" },
@@ -170,3 +170,6 @@ export function accountsRouter(db: Db) {
 
   return r;
 }
+
+export { create as accountsCreate, update as accountsUpdate };
+export { LIST as accountsList };

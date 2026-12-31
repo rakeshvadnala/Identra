@@ -103,3 +103,6 @@ export function applicationsRouter(db: Db) {
 
   return r;
 }
+
+export { create as applicationsCreate, update as applicationsUpdate };
+export { LIST as applicationsList };

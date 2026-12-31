@@ -18,7 +18,7 @@ export function audit(db: Db | Tx, req: Request, e: AuditEntry) {
   return db.auditLog.create({
     data: {
       actor: req.res?.locals.actor ?? "anonymous",
-      source: req.baseUrl.startsWith("/scim") ? "scim" : "rest",
+      source: req.baseUrl.startsWith("/scim") ? "scim" : req.res?.locals.via === "session" ? "ui" : "rest",
       action: e.action,
       targetType: e.targetType,
       targetId: e.targetId ?? null,

@@ -18,3 +18,4 @@ export function auditRouter(db: Db) {
   });
   return r;
 }
+export { LIST as auditList };

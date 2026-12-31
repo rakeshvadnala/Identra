@@ -103,8 +103,8 @@ function Audit() {
     <div role="tabpanel">
       <div className="toolbar">
         <SearchBox label="Search message or actor" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
-        <FilterSelect label="Source" value={list.params.source ?? ""} options={[["rest", "REST API"], ["scim", "SCIM"], ["lifecycle", "Lifecycle"]]} onChange={(v) => list.set("source", v)} />
-        <FilterSelect label="Target" value={list.params.targetType ?? ""} options={["identity", "account", "application", "entitlement", "birthright-rule", "system"]} onChange={(v) => list.set("targetType", v)} />
+        <FilterSelect label="Source" value={list.params.source ?? ""} options={[["rest", "REST API"], ["scim", "SCIM"], ["lifecycle", "Lifecycle"], ["ui", "Admin UI"]]} onChange={(v) => list.set("source", v)} />
+        <FilterSelect label="Target" value={list.params.targetType ?? ""} options={["identity", "account", "application", "entitlement", "birthright-rule", "api-client", "api-token", "system"]} onChange={(v) => list.set("targetType", v)} />
       </div>
       <ErrorNote error={list.error} />
       <DataTable

@@ -84,6 +84,11 @@ describe.skipIf(!TEST_DB)("lifecycle simulation", () => {
     expect(actions(dup.body).at(-1)).toBe("error");
     expect(await db.identity.count()).toBe(before);
 
+    // a database constraint failure is reported in plain words, never as a raw database error
+    const dupEmail = await http().post("/api/v1/lifecycle/joiner").send({ ...joiner, employeeId: "J9", email: "jane.doe@identra.example" });
+    expect(dupEmail.status).toBe(422);
+    expect(dupEmail.body.error).toBe("A record with the same unique value already exists");
+
     expect((await http().post("/api/v1/lifecycle/mover").send({ employeeId: "nobody", changes: { title: "x" } })).status).toBe(404);
     expect((await http().post("/api/v1/lifecycle/mover").send({ employeeId: "E1001", changes: {} })).status).toBe(400);
   });
@@ -92,7 +97,7 @@ describe.skipIf(!TEST_DB)("lifecycle simulation", () => {
     const leavers = await http().get("/api/v1/lifecycle/events?type=leaver");
     expect(leavers.body.total).toBe(3);
     const failed = await http().get("/api/v1/lifecycle/events?status=failed");
-    expect(failed.body.total).toBe(2);
+    expect(failed.body.total).toBe(3);
     const one = await http().get(`/api/v1/lifecycle/events/${leavers.body.items[0].id}`);
     expect(one.body.steps.map((s: any) => s.seq)).toEqual(one.body.steps.map((_: unknown, i: number) => i + 1));
 

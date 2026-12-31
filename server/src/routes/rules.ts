@@ -70,3 +70,6 @@ export function rulesRouter(db: Db) {
 
   return r;
 }
+
+export { create as rulesCreate, update as rulesUpdate };
+export { LIST as rulesList };

@@ -55,7 +55,8 @@ LifecycleEvent 1 ── * LifecycleStep         AuditLog (every change)
 - **AuditLog**: who changed what, through which channel (REST, SCIM, UI, lifecycle),
   the before and after values, and whether it succeeded.
 
-Authentication tables (API clients, OAuth tokens, admin users) are added in Phase 5.
+Authentication tables: `ApiClient` (id and hashed secret, scopes) and `AccessToken`
+(hashed static API tokens, OAuth access tokens and admin UI sessions, told apart by `kind`).
 
 ## API surface
 
@@ -102,11 +103,18 @@ Each event runs in one database transaction and is recorded with its steps.
 (client credentials). Several methods can be active at once.
 
 - `none` must be the only method, and the server refuses to start with it when
-  `NODE_ENV=production`. This guard is in place now (`server/src/config.ts`).
-- Credentials live in the database, and secrets and tokens are stored only as hashes.
-- Tokens are accepted only in the `Authorization` header.
-- The admin UI uses its own session, separate from API credentials. There is no
-  self-registration.
+  `NODE_ENV=production`. With `none` it listens on 127.0.0.1 only.
+- Secrets and tokens are random (256 bits), so they are stored as SHA-256 hashes and
+  checked without a slow password hash on every request.
+- Tokens are accepted only in the `Authorization` header. A header always wins over
+  the session cookie.
+- OAuth access tokens are opaque database rows (1 hour), not JWTs: disabling a client
+  or rotating its secret invalidates them at once.
+- The admin UI signs in with one admin account from the environment (`ADMIN_USERNAME`,
+  `ADMIN_PASSWORD`) and gets an HttpOnly, SameSite=Strict session cookie (8 hours).
+  There is no self-registration.
+- Scopes: `read` (GET), `write` (all methods), `admin` (credentials, data reset).
+- Sign-in and the token endpoint are rate limited per client IP (in memory).
 
 ## Logging
 
@@ -141,5 +149,5 @@ table; that is cheaper to add before Phase 2 than after.
    sample data. **(done)**
 3. Lifecycle engine, birthright rules, dry runs, event history, audit log. **(done)**
 4. Admin UI and dashboards. **(done)**
-5. Authentication methods, scopes, admin sessions, rate limiting, OpenAPI docs.
+5. Authentication methods, scopes, admin sessions, rate limiting, OpenAPI docs. **(done)**
 6. Container image, Render and Neon deployment, Pages docs site.

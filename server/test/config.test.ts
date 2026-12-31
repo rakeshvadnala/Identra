@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.js";
 
 const DB = "postgresql://u:p@localhost:5432/identra";
+const PW = "correct-horse-battery";
 
 describe("loadConfig", () => {
   it("applies defaults", () => {
@@ -10,7 +11,7 @@ describe("loadConfig", () => {
   });
 
   it("parses and de-duplicates auth methods", () => {
-    expect(loadConfig({ DATABASE_URL: DB, AUTH_METHODS: " basic, token,basic " }).AUTH_METHODS).toEqual([
+    expect(loadConfig({ DATABASE_URL: DB, ADMIN_PASSWORD: PW, AUTH_METHODS: " basic, token,basic " }).AUTH_METHODS).toEqual([
       "basic",
       "token",
     ]);
@@ -21,9 +22,14 @@ describe("loadConfig", () => {
   });
 
   it("accepts real auth methods in production", () => {
-    expect(loadConfig({ DATABASE_URL: DB, NODE_ENV: "production", AUTH_METHODS: "oauth2" }).AUTH_METHODS).toEqual([
+    expect(loadConfig({ DATABASE_URL: DB, NODE_ENV: "production", AUTH_METHODS: "oauth2", ADMIN_PASSWORD: PW }).AUTH_METHODS).toEqual([
       "oauth2",
     ]);
+  });
+
+  it("requires an admin password of 12+ characters once authentication is on", () => {
+    expect(() => loadConfig({ DATABASE_URL: DB, AUTH_METHODS: "basic" })).toThrow(/ADMIN_PASSWORD/);
+    expect(() => loadConfig({ DATABASE_URL: DB, AUTH_METHODS: "basic", ADMIN_PASSWORD: "short" })).toThrow(/12 characters/);
   });
 
   it("refuses none mixed with other methods", () => {

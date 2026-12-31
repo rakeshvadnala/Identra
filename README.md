@@ -6,8 +6,9 @@ entitlements, so you can test integrations with SailPoint IdentityIQ, SailPoint
 Identity Security Cloud, Saviynt Enterprise Identity Cloud, or any REST or SCIM 2.0
 client, without a live enterprise environment.
 
-> **Status: Phase 4 of 6.** REST and SCIM 2.0 APIs, sample data, joiner/mover/leaver/rehire
-> simulation with event history and an audit log, and an admin UI. See [docs/api.md](docs/api.md) for usage and
+> **Status: Phase 5 of 6.** REST and SCIM 2.0 APIs, sample data, joiner/mover/leaver/rehire
+> simulation with event history and an audit log, an admin UI, and authentication (Basic,
+> API tokens, OAuth 2.0 client credentials) with an OpenAPI reference. See [docs/api.md](docs/api.md) for usage and
 > [docs/architecture.md](docs/architecture.md) for the design and roadmap.
 
 ## Requirements
@@ -71,17 +72,40 @@ server exits with a list of every problem it finds.
 | `PORT` | `3000` | |
 | `DATABASE_URL` | required | `postgresql://...` |
 | `LOG_LEVEL` | `info` | pino levels, or `silent` |
-| `AUTH_METHODS` | `none` | Comma-separated: `none`, `basic`, `token`, `oauth2`. `none` is refused in production. The methods themselves are implemented in Phase 5. |
+| `AUTH_METHODS` | `none` | Comma-separated: `none`, `basic`, `token`, `oauth2`. `none` is refused in production and cannot be combined with others. |
+| `ADMIN_USERNAME` | `admin` | Admin UI sign-in |
+| `ADMIN_PASSWORD` | unset | Admin UI sign-in, at least 12 characters. Required unless `AUTH_METHODS=none`. |
+| `HOST` | see notes | Interface to listen on. `127.0.0.1` with `AUTH_METHODS=none` (this machine only), otherwise `0.0.0.0`. |
+| `TRUST_PROXY` | `0` | Reverse proxies in front of the server. Set `1` behind Render or a load balancer, so https URLs and client IPs are right. |
 | `TEST_DATABASE_URL` | unset | Tests only. Use a separate database: tests write to it. |
 
 Locally, the server and the Prisma CLI read the repository's root `.env`. In
 deployments, set real environment variables instead.
+
+### Authentication
+
+With `AUTH_METHODS=none` (the development default) nothing is checked, and the server only
+accepts connections from the same machine. Any other value turns authentication on:
+
+- **Admin UI:** sign in with `ADMIN_USERNAME` and `ADMIN_PASSWORD`. The session lasts 8 hours.
+- **`basic`:** HTTP Basic, with an API client's ID as the user name and its secret as the password.
+- **`oauth2`:** OAuth 2.0 client credentials. `POST /oauth/token` with the client's ID and
+  secret returns a bearer token valid for 1 hour.
+- **`token`:** static bearer tokens created by the admin.
+
+Create clients and tokens on the System page. Each gets a scope: `read` (GET only),
+`write` (read and change data) or `admin` (also manages credentials and resets data).
+Secrets are shown once and stored as SHA-256 hashes.
 
 ## Endpoints
 
 | Method and path | Description |
 |---|---|
 | `GET /health` | Version and database status. `200` when the database answers, `503` when it doesn't. |
+| `GET /api/docs` | API reference (Swagger UI); the OpenAPI 3.1 document is at `/api/docs/openapi.json` |
+| `POST /oauth/token` | OAuth 2.0 client credentials token endpoint |
+| `/api/v1/session` | Admin UI sign-in (`GET` state, `POST` sign in, `DELETE` sign out) |
+| `/api/v1/credentials/clients`, `/credentials/tokens` | API clients and tokens (admin scope) |
 | `/api/v1/identities`, `/applications`, `/accounts`, `/entitlements`, `/groups` | REST resources, see [docs/api.md](docs/api.md) |
 | `/api/v1/lifecycle/{joiner,mover,leaver,rehire}`, `/lifecycle/events`, `/birthright-rules`, `/audit` | Lifecycle simulation and history |
 | `/api/v1/stats`, `/api/v1/system`, `POST /api/v1/system/reset` | Dashboard figures, instance info, reset to sample data |
@@ -105,6 +129,8 @@ server/
     routes/          REST resources, lifecycle, audit, system
     scim/            SCIM 2.0 service, filter parser, PATCH
     lifecycle.ts     joiner/mover/leaver/rehire engine
+    auth.ts          authentication, sessions, OAuth token endpoint
+    openapi.ts       OpenAPI document and Swagger UI
   test/              Vitest tests
 web/                 admin UI (React + Vite), built into web/dist
 docs/                architecture and guides

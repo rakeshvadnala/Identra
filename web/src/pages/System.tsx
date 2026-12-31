@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { api } from "../api";
 import { Confirm, Details, ErrorNote, Id, PageHead, useAsync } from "../ui";
+import { Credentials } from "./Credentials";
+
+const METHODS: Record<string, string> = { basic: "HTTP Basic", token: "API tokens", oauth2: "OAuth 2.0 client credentials" };
 
 export function System() {
   const { data, error } = useAsync(() => api<any>("/api/v1/system"), []);
@@ -18,8 +21,10 @@ export function System() {
               items={[
                 ["Version", data.version],
                 ["Environment", data.environment],
-                ["API authentication", data.authMethods.includes("none") ? "None: anyone who can reach this server can change its data" : data.authMethods.join(", ")],
+                ["API authentication", data.authMethods.includes("none") ? "None. The server only accepts connections from this machine." : data.authMethods.map((m: string) => METHODS[m] ?? m).join(", ")],
                 ["REST base URL", <Id>{`${origin}/api/v1`}</Id>],
+                ...(data.authMethods.includes("oauth2") ? ([["OAuth 2.0 token URL", <Id>{`${origin}/oauth/token`}</Id>]] as [string, React.ReactNode][]) : []),
+                ["API reference", <a href="/api/docs">{`${origin}/api/docs`}</a>],
                 ["Health check", <Id>{`${origin}/health`}</Id>],
               ]}
             />
@@ -42,6 +47,7 @@ export function System() {
           </section>
         </div>
       )}
+      {data && <Credentials methods={data.authMethods} />}
     </>
   );
 }

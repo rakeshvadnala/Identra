@@ -5,7 +5,7 @@ export function createDb(connectionString: string) {
   return new PrismaClient({
     adapter: new PrismaPg({ connectionString }),
     // Password hashes never leave the database layer unless a query asks for them explicitly.
-    omit: { account: { passwordHash: true } },
+    omit: { account: { passwordHash: true }, apiClient: { secretHash: true }, accessToken: { tokenHash: true } },
   });
 }
 

@@ -4,7 +4,7 @@ import { notFoundError } from "../http/errors.js";
 import { isUuid, parseList } from "../http/list.js";
 import { LIFECYCLE_TYPES, type LifecycleType, eventInclude, runLifecycle } from "../lifecycle.js";
 
-const EVENTS = {
+export const EVENTS = {
   filters: { type: LIFECYCLE_TYPES, status: ["success", "partial", "failed"], identityId: "uuid", dryRun: "boolean" },
   sort: ["createdAt", "type", "status"],
   search: ["actor", "error"],

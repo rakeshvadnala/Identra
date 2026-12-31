@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireScope } from "../auth.js";
 import { audit } from "../audit.js";
 import type { Config } from "../config.js";
 import type { Db } from "../db.js";
@@ -9,7 +10,8 @@ export function systemRouter(db: Db, config: Config, version: string) {
   const r = Router();
 
   r.get("/stats", async (_req, res) => {
-    const [identityStatus, accountStatus, departments, apps, orphans, leaverGaps, inactiveEnabled, privileged, privilegedUnowned, recentEvents] = await Promise.all([
+    // One batched transaction: a single connection and one consistent snapshot, instead of ten pool connections.
+    const [identityStatus, accountStatus, departments, apps, orphans, leaverGaps, inactiveEnabled, privileged, privilegedUnowned, recentEvents, perApp] = await db.$transaction([
       db.identity.groupBy({ by: ["status"], _count: true }),
       db.account.groupBy({ by: ["status"], _count: true }),
       db.identity.groupBy({ by: ["department"], _count: true, orderBy: { _count: { department: "desc" } } }),
@@ -20,8 +22,8 @@ export function systemRouter(db: Db, config: Config, version: string) {
       db.accountEntitlement.count({ where: { entitlement: { privileged: true } } }),
       db.accountEntitlement.count({ where: { entitlement: { privileged: true }, account: { identityId: null } } }),
       db.lifecycleEvent.findMany({ where: { dryRun: false }, orderBy: { createdAt: "desc" }, take: 8, include: { identity: { select: { employeeId: true, firstName: true, lastName: true } }, _count: { select: { steps: true } } } }),
+      db.account.groupBy({ by: ["applicationId", "status"], _count: true }),
     ]);
-    const perApp = await db.account.groupBy({ by: ["applicationId", "status"], _count: true });
     const tally = (rows: { _count: number }[], key: string) => Object.fromEntries(rows.map((r: any) => [r[key] ?? "none", r._count]));
     res.json({
       identities: tally(identityStatus, "status"),
@@ -42,7 +44,7 @@ export function systemRouter(db: Db, config: Config, version: string) {
     res.json({ name: "Identra", version, environment: config.NODE_ENV, authMethods: config.AUTH_METHODS, scim: apps.map((a) => ({ ...a, path: `/scim/v2/${a.key}` })) });
   });
 
-  r.post("/system/reset", async (req, res) => {
+  r.post("/system/reset", requireScope("admin"), async (req, res) => {
     const counts = await seed(db);
     await audit(db, req, { action: "reset", targetType: "system", message: "replaced all data with the sample data set", after: counts });
     res.json(counts);

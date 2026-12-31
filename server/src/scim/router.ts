@@ -1,6 +1,6 @@
 // SCIM 2.0 service for one application, mounted at /scim/v2/:appKey.
 // A SCIM User is an account in that application; a SCIM Group is a group entitlement.
-import { type ErrorRequestHandler, type Request, type Response, Router } from "express";
+import { type ErrorRequestHandler, type Request, type RequestHandler, type Response, Router } from "express";
 import type { Logger } from "pino";
 import { z } from "zod";
 import { audit } from "../audit.js";
@@ -171,8 +171,10 @@ function fromUser(body: unknown) {
   };
 }
 
-export function scimRouter(db: Db, logger: Logger) {
+export function scimRouter(db: Db, logger: Logger, auth: RequestHandler) {
   const r = Router({ mergeParams: true });
+  // Inside this router so that 401 and 403 come back in the SCIM error format.
+  r.use(auth);
 
   r.use(async (req, res, next) => {
     const app = await db.application.findUnique({ where: { key: (req.params as Obj).appKey as string } });

@@ -9,6 +9,31 @@ Two APIs share one database:
 Load the sample data first with `npm run db:seed`. **It deletes all existing data.**
 The examples below use `http://localhost:3000`.
 
+## Authentication
+
+What a request must send depends on the server's `AUTH_METHODS` (see the README):
+
+| Method | Send |
+|---|---|
+| `basic` | `Authorization: Basic base64(clientId:clientSecret)` |
+| `oauth2` | First `POST /oauth/token` with `grant_type=client_credentials`, and the client ID and secret in a Basic header or as `client_id` / `client_secret` form fields. Optional `scope` (space-separated). Then `Authorization: Bearer <access_token>` for 1 hour. |
+| `token` | `Authorization: Bearer <token>` |
+
+```sh
+curl -u "$CLIENT_ID:$CLIENT_SECRET" -d grant_type=client_credentials localhost:3000/oauth/token
+```
+
+- **Scopes:** `read` allows GET, `write` allows every method, and `admin` also allows
+  `/credentials` and `/system/reset`. A request without the right scope gets 403.
+- **Missing or bad credentials:** 401, with a `WWW-Authenticate` header naming the
+  accepted schemes.
+- **SCIM:** errors use the SCIM error format. `/ServiceProviderConfig` lists the enabled
+  methods in `authenticationSchemes`.
+- **Admin UI:** signs in at `/api/v1/session` and uses an HttpOnly session cookie.
+  When a request has an `Authorization` header, the cookie is ignored.
+
+The full reference is served at `/api/docs`.
+
 ## REST conventions
 
 | Topic | Rule |

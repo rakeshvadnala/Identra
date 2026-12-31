@@ -95,3 +95,6 @@ export function entitlementsRouter(db: Db, fixedType?: string) {
 
   return r;
 }
+
+export { create as entitlementsCreate, update as entitlementsUpdate };
+export { LIST as entitlementsList };

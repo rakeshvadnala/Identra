@@ -4,14 +4,17 @@ import express from "express";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import type { Logger } from "pino";
+import { authenticate, oauthRouter, sessionRouter } from "./auth.js";
 import type { Config } from "./config.js";
 import type { Db } from "./db.js";
 import { errorHandler, notFound } from "./http/errors.js";
 import { redactUrl } from "./logger.js";
+import { docsRouter } from "./openapi.js";
 import { accountsRouter } from "./routes/accounts.js";
 import { applicationsRouter } from "./routes/applications.js";
 import { entitlementsRouter } from "./routes/entitlements.js";
 import { auditRouter } from "./routes/audit.js";
+import { credentialsRouter } from "./routes/credentials.js";
 import { identitiesRouter } from "./routes/identities.js";
 import { lifecycleRouter } from "./routes/lifecycle.js";
 import { rulesRouter } from "./routes/rules.js";
@@ -31,6 +34,7 @@ export interface AppDeps {
 
 export function createApp({ config, db, logger }: AppDeps) {
   const app = express();
+  app.set("trust proxy", config.TRUST_PROXY);
 
   app.use(helmet());
   app.use(
@@ -61,6 +65,13 @@ export function createApp({ config, db, logger }: AppDeps) {
     });
   });
 
+  // Public: sign-in state and the OAuth token endpoint. Everything else under /api/v1 and /scim needs credentials.
+  const auth = authenticate(db, config);
+  app.use("/oauth", oauthRouter(db, config));
+  app.use("/api/docs", docsRouter(config, version));
+  app.use("/api/v1/session", sessionRouter(db, config));
+  app.use("/api/v1", auth);
+  app.use("/api/v1/credentials", credentialsRouter(db));
   app.use("/api/v1/identities", identitiesRouter(db));
   app.use("/api/v1/applications", applicationsRouter(db));
   app.use("/api/v1/accounts", accountsRouter(db));
@@ -70,12 +81,12 @@ export function createApp({ config, db, logger }: AppDeps) {
   app.use("/api/v1/lifecycle", lifecycleRouter(db));
   app.use("/api/v1/audit", auditRouter(db));
   app.use("/api/v1", systemRouter(db, config, version));
-  app.use("/scim/v2/:appKey", scimRouter(db, logger));
+  app.use("/scim/v2/:appKey", scimRouter(db, logger, auth));
 
   if (existsSync(WEB_DIST)) {
     app.use(express.static(WEB_DIST, { index: false, maxAge: "1h" }));
     // Browser navigations (Accept: text/html) anywhere else get the single-page app.
-    app.get(/^\/(?!api\/|scim\/|health$).*/, (req, res, next) => (req.get("accept")?.includes("text/html") ? res.sendFile("index.html", { root: WEB_DIST }) : next()));
+    app.get(/^\/(?!api\/|scim\/|oauth\/|health$).*/, (req, res, next) => (req.get("accept")?.includes("text/html") ? res.sendFile("index.html", { root: WEB_DIST }) : next()));
   }
 
   app.use(notFound);

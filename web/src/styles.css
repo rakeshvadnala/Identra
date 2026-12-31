@@ -154,6 +154,39 @@ p {
 .rail-foot .muted {
   color: #8796ad;
 }
+.rail-link {
+  color: #fff;
+  text-decoration: underline;
+  font-size: 12px;
+}
+.signin {
+  max-width: 400px;
+  margin: 12vh auto;
+  padding: 0 16px;
+}
+.signin h1 {
+  font-size: 22px;
+}
+.secret {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--warn-soft);
+  border-radius: var(--r);
+  padding: 12px;
+  margin: 12px 0;
+}
+.secret button {
+  align-self: flex-start;
+}
+.secret code {
+  font-family: var(--mono);
+  font-size: 13px;
+  word-break: break-all;
+  background: var(--surface);
+  padding: 6px 8px;
+  border-radius: 4px;
+}
 main {
   padding: 28px 36px 48px;
   max-width: 1280px;

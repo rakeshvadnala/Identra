@@ -252,3 +252,42 @@ model AuditLog {
   @@index([at])
   @@map("audit_log")
 }
+
+// ---------- API authentication
+
+enum TokenKind {
+  api // static bearer token created by an admin
+  oauth // issued by /oauth/token (client credentials), short-lived
+  session // admin UI sign-in, sent as a cookie
+}
+
+/// A machine client. Its id and secret work for HTTP Basic and for the OAuth2 client credentials grant.
+model ApiClient {
+  id         String        @id @default(uuid()) @db.Uuid
+  name       String
+  secretHash String // SHA-256 of a random secret
+  scopes     String[]
+  enabled    Boolean       @default(true)
+  lastUsedAt DateTime?
+  tokens     AccessToken[]
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@map("api_clients")
+}
+
+model AccessToken {
+  id         String     @id @default(uuid()) @db.Uuid
+  kind       TokenKind
+  name       String // token name, client name or admin user name
+  tokenHash  String     @unique // SHA-256 of the random token
+  clientId   String?    @db.Uuid
+  client     ApiClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  scopes     String[]
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([kind])
+  @@map("access_tokens")
+}

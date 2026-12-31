@@ -15,11 +15,10 @@ const logger = createLogger(config.LOG_LEVEL);
 const db = createDb(config.DATABASE_URL);
 const app = createApp({ config, db, logger });
 
-const server = app.listen(config.PORT, () => {
-  logger.info(
-    { port: config.PORT, env: config.NODE_ENV, authMethods: config.AUTH_METHODS },
-    `Identra listening on http://localhost:${config.PORT}`,
-  );
+// Without authentication the server only accepts connections from this machine.
+const host = config.HOST ?? (config.AUTH_METHODS.includes("none") ? "127.0.0.1" : "0.0.0.0");
+const server = app.listen(config.PORT, host, () => {
+  logger.info({ host, port: config.PORT, env: config.NODE_ENV, authMethods: config.AUTH_METHODS }, `Identra listening on http://${host}:${config.PORT}`);
 });
 
 function shutdown(signal: string) {

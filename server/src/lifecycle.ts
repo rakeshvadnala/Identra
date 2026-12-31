@@ -6,7 +6,7 @@ import type { AttributeDef } from "./attributes.js";
 import { plain } from "./audit.js";
 import type { Db, Tx } from "./db.js";
 import type { Identity } from "./generated/prisma/client.js";
-import { HttpError, notFoundError } from "./http/errors.js";
+import { HttpError, notFoundError, toProblem } from "./http/errors.js";
 import { identityCreate } from "./routes/identities.js";
 
 export const LIFECYCLE_TYPES = ["joiner", "mover", "leaver", "rehire"] as const;
@@ -17,7 +17,7 @@ export const CRITERIA_FIELDS = ["department", "title", "location"] as const;
 
 const who = { identityId: z.uuid().optional(), employeeId: z.string().min(1).optional() };
 const changes = identityCreate.pick({ department: true, title: true, location: true, managerId: true, displayName: true, email: true, attributes: true }).partial();
-const INPUTS = {
+export const LIFECYCLE_INPUTS = {
   joiner: identityCreate.omit({ status: true, terminationDate: true }),
   mover: z.object({ ...who, changes: changes.refine((c) => Object.keys(c).length > 0, "at least one change is required") }).strict(),
   leaver: z.object({ ...who, terminationDate: z.coerce.date().optional() }).strict(),
@@ -180,7 +180,7 @@ export const eventInclude = {
 
 /** Runs one lifecycle event and returns the stored event with its steps. */
 export async function runLifecycle(db: Db, type: LifecycleType, body: unknown, opts: { dryRun: boolean; actor: string }) {
-  const input = INPUTS[type].parse(body) as any;
+  const input = LIFECYCLE_INPUTS[type].parse(body) as any;
   const before = type === "joiner" ? null : await findIdentity(db, input);
   const steps: Step[] = [];
   const record: Record_ = (s) => steps.push({ seq: steps.length + 1, result: "success", ...s });
@@ -198,7 +198,10 @@ export async function runLifecycle(db: Db, type: LifecycleType, body: unknown, o
     );
   } catch (err) {
     if (!(err instanceof DryRun)) {
-      error = err instanceof HttpError ? (err.detail ?? err.message) : (err as Error).message;
+      // Never store raw database errors: they can carry internals. Unknown failures still reach the error log.
+      const p = toProblem(err);
+      if (!p) throw err;
+      error = p.detail ?? p.title;
       for (const s of steps) if (s.result === "success") Object.assign(s, { result: "skipped", message: `${s.message} (rolled back)` });
       record({ action: "error", result: "failure", message: error });
       after = null;

@@ -20,6 +20,7 @@ export function Explorer() {
   const [method, setMethod] = useState("GET");
   const [path, setPath] = useState(EXAMPLES[0]!.path);
   const [body, setBody] = useState("");
+  const [authorization, setAuthorization] = useState("");
   const [res, setRes] = useState<{ status: number; ms: number; type: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -34,7 +35,11 @@ export function Explorer() {
       // Encode only what people type unencoded in filters; leave existing %XX escapes alone.
       const r = await fetch(path.replace(/ /g, "%20").replace(/"/g, "%22"), {
         method,
-        headers: { Accept: scim ? "application/scim+json" : "application/json", ...(body.trim() && { "Content-Type": scim ? "application/scim+json" : "application/json" }) },
+        headers: {
+          Accept: scim ? "application/scim+json" : "application/json",
+          ...(body.trim() && { "Content-Type": scim ? "application/scim+json" : "application/json" }),
+          ...(authorization.trim() && { Authorization: authorization.trim() }),
+        },
         body: method === "GET" || method === "DELETE" || !body.trim() ? undefined : body,
       });
       const text = await r.text();
@@ -98,6 +103,11 @@ export function Explorer() {
               {busy ? "Sending…" : "Send"}
             </button>
           </form>
+          <div className="field">
+            <label htmlFor="ex-auth">Authorization header (optional)</label>
+            <input id="ex-auth" className="mono" value={authorization} onChange={(e) => setAuthorization(e.target.value)} placeholder="Bearer idk_…  or  Basic base64(clientId:secret)" spellCheck={false} autoComplete="off" />
+            <small className="hint">Leave empty to send the request as you, the signed-in admin. Fill it in to test a client or token.</small>
+          </div>
           {method !== "GET" && method !== "DELETE" && (
             <div className="field">
               <label htmlFor="ex-body">Body (JSON)</label>

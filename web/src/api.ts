@@ -21,6 +21,8 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     credentials: "same-origin",
   });
+  // The session expired or was revoked: show the sign-in screen.
+  if (res.status === 401 && !path.startsWith("/api/v1/session")) window.dispatchEvent(new Event("identra:signed-out"));
   const text = await res.text();
   let data: any;
   try {

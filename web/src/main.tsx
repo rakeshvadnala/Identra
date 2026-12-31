@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api } from "./api";
 import { Accounts } from "./pages/Accounts";
@@ -11,7 +11,7 @@ import { Identities } from "./pages/Identities";
 import { Lifecycle } from "./pages/Lifecycle";
 import { System } from "./pages/System";
 import "./styles.css";
-import { useAsync, useRoute } from "./ui";
+import { ErrorNote, useAsync, useRoute } from "./ui";
 
 const PAGES: { key: string; label: string; group: string; Page: (p: { params: Record<string, string> }) => React.ReactNode }[] = [
   { key: "dashboard", label: "Dashboard", group: "Overview", Page: Dashboard },
@@ -25,7 +25,67 @@ const PAGES: { key: string; label: string; group: string; Page: (p: { params: Re
   { key: "system", label: "System", group: "Integrate", Page: System },
 ];
 
-function App() {
+interface Session {
+  authRequired: boolean;
+  user: { name: string; scopes: string[] } | null;
+}
+
+/** Shows the sign-in screen when the server requires authentication and nobody is signed in. */
+function Gate() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const load = () => api<Session>("/api/v1/session").then(setSession, setError);
+  useEffect(() => {
+    load();
+    const out = () => setSession((s) => (s ? { ...s, user: null } : s));
+    window.addEventListener("identra:signed-out", out);
+    return () => window.removeEventListener("identra:signed-out", out);
+  }, []);
+  if (error) return <ErrorNote error={error} />;
+  if (!session) return null;
+  if (!session.user) return <SignIn onDone={setSession} />;
+  const signOut = session.authRequired ? () => api("/api/v1/session", { method: "DELETE" }).then(load) : undefined;
+  return <App user={session.user.name} onSignOut={signOut} />;
+}
+
+function SignIn({ onDone }: { onDone: (s: Session) => void }) {
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<Error | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <main className="signin">
+      <form
+        className="panel form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          api<Session>("/api/v1/session", { body: { username, password } })
+            .then(onDone, setError)
+            .finally(() => setBusy(false));
+        }}
+      >
+        <h1>Sign in to Identra</h1>
+        <p className="muted">Use the admin user name and password set on the server (ADMIN_USERNAME and ADMIN_PASSWORD).</p>
+        <div className="field">
+          <label htmlFor="si-user">User name</label>
+          <input id="si-user" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="si-pass">Password</label>
+          <input id="si-pass" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+        </div>
+        <ErrorNote error={error} />
+        <button type="submit" className="primary" disabled={busy || !password}>
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function App({ user, onSignOut }: { user: string; onSignOut?: () => void }) {
   const { page, params } = useRoute();
   const current = PAGES.find((p) => p.key === page) ?? PAGES[0]!;
   const health = useAsync(() => api<{ version: string; database: string }>("/health").catch(() => ({ version: "", database: "down" })), []);
@@ -59,7 +119,16 @@ function App() {
         <p className="rail-foot">
           <span className={`dot ${health.data?.database === "up" ? "seg-good" : "seg-bad"}`} aria-hidden="true" />
           {health.data ? (health.data.database === "up" ? `Database connected` : "Database unreachable") : "Checking…"}
-          {health.data?.version && <span className="muted"> · v{health.data.version}</span>}
+          {health.data?.version && <span className="muted">, version {health.data.version}</span>}
+          {onSignOut && (
+            <>
+              <br />
+              Signed in as {user}{" "}
+              <button type="button" className="link rail-link" onClick={onSignOut}>
+                Sign out
+              </button>
+            </>
+          )}
         </p>
       </nav>
       <main id="main" tabIndex={-1}>
@@ -71,6 +140,6 @@ function App() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <Gate />
   </StrictMode>,
 );
