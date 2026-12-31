@@ -180,7 +180,8 @@ export function scimRouter(db: Db, logger: Logger, auth: RequestHandler) {
     const app = await db.application.findUnique({ where: { key: (req.params as Obj).appKey as string } });
     if (!app) throw new ScimError(404, `No SCIM service for application ${(req.params as Obj).appKey}`);
     res.locals.app = app;
-    res.locals.base = `${req.protocol}://${req.get("host")}${req.baseUrl}`;
+    // req.host honours X-Forwarded-Host behind a trusted proxy (Render, Codespaces); the Host header may be internal.
+    res.locals.base = `${req.protocol}://${req.host}${req.baseUrl}`;
     next();
   });
   const ctx = (res: Response) => ({ app: res.locals.app as Application, base: res.locals.base as string });

@@ -143,6 +143,7 @@ server/
 web/                 admin UI (React + Vite), built into web/dist
 docs/                architecture and guides
 .github/workflows/   CI: tests, then image build, smoke test and publish
+.devcontainer/       Codespaces setup: app container and PostgreSQL
 Dockerfile           production image
 render.yaml          Render blueprint
 ```
@@ -151,8 +152,9 @@ render.yaml          Render blueprint
 
 The `Dockerfile` builds one image with the API and the UI. CI builds and smoke-tests it
 after the tests pass and publishes it to `ghcr.io/rakeshvadnala/identra` from `main`.
-`render.yaml` deploys it to Render with a Neon database. See
-[docs/deploy.md](docs/deploy.md).
+`render.yaml` deploys it to Render with a Neon database. For short test sessions on GitHub
+alone, open the repository in Codespaces: `.devcontainer` sets up the database and the app,
+and then `npm start` runs it. See [docs/deploy.md](docs/deploy.md).
 
 ## License
 

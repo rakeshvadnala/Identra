@@ -15,6 +15,9 @@ PostgreSQL. GitHub Pages can't run it (no server, no database). The setup below 
 Any host that runs a container works the same way: set the environment variables below
 and expose the port.
 
+For short test sessions without any other account, you can run Identra in GitHub
+Codespaces instead; see [Testing on GitHub Codespaces](#testing-on-github-codespaces).
+
 ## 1. Create the database (Neon)
 
 1. Sign up at https://neon.tech and create a project, for example `identra`. Choose
@@ -91,3 +94,31 @@ outside a container. For a local container without authentication, also pass
 
 To load the sample data from the command line:
 `docker exec <container> node dist/seed-cli.js`. This deletes all existing data.
+
+## Testing on GitHub Codespaces
+
+A Codespace is a cloud machine on GitHub. The repository's `.devcontainer` starts
+PostgreSQL next to it, installs everything, applies migrations, loads the sample data and
+builds the app. Use it for a test session, not as a permanent host: it stops after 30 idle
+minutes by default (240 at most), and personal accounts get a limited number of free
+hours each month.
+
+1. On the repository page, choose **Code > Codespaces > Create codespace on main**. The
+   first start takes a few minutes.
+2. In the terminal, run `npm start`.
+3. The admin password is in the `.env` file the setup created (user `admin`).
+   Authentication is always on in a Codespace.
+4. Open the **Ports** tab. Port 3000 is private by default: only you, signed in to
+   GitHub, can open it. For an IGA connector to reach it, right-click the port and choose
+   **Port Visibility > Public**, or run `gh codespace ports visibility 3000:public`.
+5. Copy the forwarded address, for example
+   `https://<codespace-name>-3000.app.github.dev`, and use it as above:
+   `/scim/v2/<applicationKey>`, `/oauth/token`, `/api/v1`.
+
+Anyone with a public port's address can reach Identra, so create API clients with only the
+access the test needs, and set the port back to private when you are done.
+
+When the Codespace stops, the address stops answering until you start it again and run
+`npm start`. Data stays as long as the Codespace exists. Deleting the Codespace deletes it.
+Tests run there too: `npm test` uses the `identra_test` database the container creates.
+

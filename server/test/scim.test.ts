@@ -46,6 +46,19 @@ describe.skipIf(!TEST_DB)("SCIM 2.0 service", () => {
   beforeAll(() => seed(db));
   afterAll(() => db.$disconnect());
 
+  it("builds resource URLs from forwarded headers only behind a trusted proxy", async () => {
+    const forwarded = { "X-Forwarded-Proto": "https", "X-Forwarded-Host": "identra.example" };
+    const proxied = testApp({ TRUST_PROXY: "1" });
+    try {
+      const res = await proxied.http().get(`${base}/Users?count=1`).set(forwarded);
+      expect(res.body.Resources[0].meta.location).toMatch(/^https:\/\/identra\.example\/scim\/v2\/ad\/Users\//);
+    } finally {
+      await proxied.db.$disconnect();
+    }
+    const direct = await http().get(`${base}/Users?count=1`).set(forwarded);
+    expect(direct.body.Resources[0].meta.location).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/scim\/v2\/ad\/Users\//);
+  });
+
   it("serves discovery documents including the application's own attributes", async () => {
     const spc = await http().get(`${base}/ServiceProviderConfig`);
     expect(spc.headers["content-type"]).toMatch(/application\/scim\+json/);
