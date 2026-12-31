@@ -131,9 +131,9 @@ GitHub Pages serves static files only, so it can't run the API or hold the datab
 |---|---|
 | Source and CI | GitHub repository, GitHub Actions |
 | Container image | GitHub Container Registry (GHCR) |
-| API and UI | Render web service, deployed by Actions through a deploy hook. A paid always-on instance is needed for public use: free instances sleep after 15 minutes and take about a minute to wake, which can time out a connector's first call. |
+| API and UI | Render web service built from the `Dockerfile` (`render.yaml`), redeployed when `main` passes its checks. A paid always-on instance is needed for public use: free instances sleep after 15 minutes and take about a minute to wake, which can time out a connector's first call. |
 | Database | Neon PostgreSQL (the free tier persists data and scales to zero) |
-| Documentation | GitHub Pages: guides and the static OpenAPI reference |
+| Documentation | Markdown in `docs/`, and the running server's `/api/docs` |
 
 Fly.io or Azure App Service would work the same way.
 
@@ -150,4 +150,5 @@ table; that is cheaper to add before Phase 2 than after.
 3. Lifecycle engine, birthright rules, dry runs, event history, audit log. **(done)**
 4. Admin UI and dashboards. **(done)**
 5. Authentication methods, scopes, admin sessions, rate limiting, OpenAPI docs. **(done)**
-6. Container image, Render and Neon deployment, Pages docs site.
+6. Container image, Render and Neon deployment. **(done)** The planned GitHub Pages docs
+   site was dropped: the docs render on GitHub and the running app serves `/api/docs`.

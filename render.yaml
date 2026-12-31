@@ -1,0 +1,22 @@
+# Render Blueprint: one Docker web service. The database is Neon (see docs/deploy.md).
+services:
+  - type: web
+    name: identra
+    runtime: docker
+    plan: free # sleeps after 15 idle minutes; use starter or above for connector testing
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass # deploy main only after CI passes
+    envVars:
+      - key: DATABASE_URL
+        sync: false # paste the Neon connection string when creating the service
+      - key: AUTH_METHODS
+        value: basic,token,oauth2
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        generateValue: true # read it from the service's Environment tab
+      - key: TRUST_PROXY
+        value: "1"
+      - key: LOG_LEVEL
+        value: info

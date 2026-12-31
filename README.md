@@ -6,9 +6,17 @@ entitlements, so you can test integrations with SailPoint IdentityIQ, SailPoint
 Identity Security Cloud, Saviynt Enterprise Identity Cloud, or any REST or SCIM 2.0
 client, without a live enterprise environment.
 
-> **Status: Phase 5 of 6.** REST and SCIM 2.0 APIs, sample data, joiner/mover/leaver/rehire
-> simulation with event history and an audit log, an admin UI, and authentication (Basic,
-> API tokens, OAuth 2.0 client credentials) with an OpenAPI reference. See [docs/api.md](docs/api.md) for usage and
+Features:
+
+- **APIs:** REST and SCIM 2.0, with an OpenAPI reference at `/api/docs`.
+- **Lifecycle simulation:** joiner, mover, leaver and rehire events, recorded in event
+  history and an audit log.
+- **Admin UI** and **sample data**.
+- **Authentication:** HTTP Basic, API tokens and OAuth 2.0 client credentials.
+- **Deployment:** a single Docker image.
+
+See [docs/api.md](docs/api.md) for the API, [docs/deploy.md](docs/deploy.md) for
+hosting, and [docs/architecture.md](docs/architecture.md) for the design. See [docs/api.md](docs/api.md) for usage and
 > [docs/architecture.md](docs/architecture.md) for the design and roadmap.
 
 ## Requirements
@@ -134,8 +142,17 @@ server/
   test/              Vitest tests
 web/                 admin UI (React + Vite), built into web/dist
 docs/                architecture and guides
-.github/workflows/   CI
+.github/workflows/   CI (tests) and container (build, smoke test, publish)
+Dockerfile           production image
+render.yaml          Render blueprint
 ```
+
+## Deployment
+
+The `Dockerfile` builds one image with the API and the UI. CI builds and smoke-tests it
+on every push and publishes it to `ghcr.io/rakeshvadnala/identra` from `main`.
+`render.yaml` deploys it to Render with a Neon database. See
+[docs/deploy.md](docs/deploy.md).
 
 ## License
 
