@@ -142,7 +142,7 @@ server/
   test/              Vitest tests
 web/                 admin UI (React + Vite), built into web/dist
 docs/                architecture and guides
-.github/workflows/   CI (tests) and container (build, smoke test, publish)
+.github/workflows/   CI: tests, then image build, smoke test and publish
 Dockerfile           production image
 render.yaml          Render blueprint
 ```
@@ -150,7 +150,7 @@ render.yaml          Render blueprint
 ## Deployment
 
 The `Dockerfile` builds one image with the API and the UI. CI builds and smoke-tests it
-on every push and publishes it to `ghcr.io/rakeshvadnala/identra` from `main`.
+after the tests pass and publishes it to `ghcr.io/rakeshvadnala/identra` from `main`.
 `render.yaml` deploys it to Render with a Neon database. See
 [docs/deploy.md](docs/deploy.md).
 

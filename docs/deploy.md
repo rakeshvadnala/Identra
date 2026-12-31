@@ -3,8 +3,8 @@
 Identra is one container: the API, SCIM services and admin UI on a single port, backed by
 PostgreSQL. GitHub Pages can't run it (no server, no database). The setup below uses:
 
-- **GitHub Actions:** tests, then builds and smoke-tests the image on every push
-  (`.github/workflows/container.yml`).
+- **GitHub Actions:** on every push to `main` and every pull request, runs the tests,
+  then builds the image and smoke-tests it (`.github/workflows/ci.yml`).
 - **GitHub Container Registry:** gets the image on every push to `main`, as
   `ghcr.io/rakeshvadnala/identra:latest`.
 - **Render:** runs the container, building from the repository's `Dockerfile`
@@ -17,7 +17,10 @@ and expose the port.
 
 ## 1. Create the database (Neon)
 
-1. Sign up at https://neon.tech and create a project, for example `identra`.
+1. Sign up at https://neon.tech and create a project, for example `identra`. Choose
+   the same region as the Render service: `render.yaml` uses Frankfurt, so pick AWS
+   Europe Central (Frankfurt), or change both. Every lifecycle event makes many database
+   round trips, so a database on another continent makes the app slow.
 2. Open **Connect** and copy the connection string for the **direct** connection, not the
    pooled one. Migrations take a lock that the pooler doesn't support. It looks like
    `postgresql://user:password@ep-example-123456.eu-central-1.aws.neon.tech/neondb?sslmode=require`.
@@ -62,7 +65,7 @@ connector testing, use a paid instance that doesn't sleep.
 | `NODE_ENV` | `production` (set in the image) |
 | `AUTH_METHODS` | Any of `basic`, `token`, `oauth2`. `none` is refused in production. |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Admin UI sign-in; the password needs at least 12 characters |
-| `TRUST_PROXY` | `1` behind Render's proxy, so SCIM `meta.location` URLs use https and rate limits see real client IPs |
+| `TRUST_PROXY` | `1` behind Render's proxy, so SCIM `meta.location` URLs use https. After the first deploy, check that the audit log and rate limits see real client IPs; if they all show one proxy address, raise it to `2`. |
 | `PORT` | Set by Render; the image defaults to 3000 |
 
 ## Running the image yourself
@@ -73,6 +76,11 @@ docker run -p 3000:3000 \
   -e AUTH_METHODS=basic,oauth2 -e ADMIN_PASSWORD='choose-a-long-password' \
   ghcr.io/rakeshvadnala/identra:latest
 ```
+
+The admin UI needs HTTPS or `localhost`. The image runs with `NODE_ENV=production`, so
+the session cookie is marked Secure, and browsers won't send it over plain HTTP to
+another host name or IP address. The APIs work over plain HTTP with Basic or bearer
+credentials.
 
 New container packages on GitHub are private. To pull without signing in, make the
 package public under the repository's **Packages** settings.

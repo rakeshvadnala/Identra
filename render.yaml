@@ -5,7 +5,9 @@ services:
     runtime: docker
     plan: free # sleeps after 15 idle minutes; use starter or above for connector testing
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /health
+    region: frankfurt # put the Neon database in the same region (aws eu-central-1)
+    # A route without a database query: polling /health would keep Neon from ever scaling to zero.
+    healthCheckPath: /api/docs/openapi.json
     autoDeployTrigger: checksPass # deploy main only after CI passes
     envVars:
       - key: DATABASE_URL
