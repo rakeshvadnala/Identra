@@ -10,7 +10,10 @@ import { redactUrl } from "./logger.js";
 import { accountsRouter } from "./routes/accounts.js";
 import { applicationsRouter } from "./routes/applications.js";
 import { entitlementsRouter } from "./routes/entitlements.js";
+import { auditRouter } from "./routes/audit.js";
 import { identitiesRouter } from "./routes/identities.js";
+import { lifecycleRouter } from "./routes/lifecycle.js";
+import { rulesRouter } from "./routes/rules.js";
 import { scimRouter } from "./scim/router.js";
 
 // Resolves to server/package.json from both src/ and dist/.
@@ -59,6 +62,9 @@ export function createApp({ db, logger }: AppDeps) {
   app.use("/api/v1/accounts", accountsRouter(db));
   app.use("/api/v1/entitlements", entitlementsRouter(db));
   app.use("/api/v1/groups", entitlementsRouter(db, "group"));
+  app.use("/api/v1/birthright-rules", rulesRouter(db));
+  app.use("/api/v1/lifecycle", lifecycleRouter(db));
+  app.use("/api/v1/audit", auditRouter(db));
   app.use("/scim/v2/:appKey", scimRouter(db, logger));
 
   app.use(notFound);

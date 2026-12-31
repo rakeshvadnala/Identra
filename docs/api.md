@@ -93,6 +93,40 @@ curl -X POST localhost:3000/api/v1/applications -H 'Content-Type: application/js
 
 Every change is written to the audit log.
 
+## Lifecycle simulation
+
+`POST /api/v1/lifecycle/{joiner|mover|leaver|rehire}`. Add `?dryRun=true` to preview:
+the event runs, is recorded with `dryRun: true`, then is rolled back.
+
+| Event | Body | Effect |
+|---|---|---|
+| joiner | Identity fields, as for `POST /identities` | Creates the identity (active, hire date defaults to today). In internal-mode applications, creates accounts where a birthright rule matches and grants that access. |
+| mover | `{ employeeId or identityId, changes: { department, title, location, managerId, displayName, email, attributes } }` | Updates the identity. In internal-mode applications: grants newly matching birthright access, revokes birthright access that no longer matches (manual grants stay), creates missing accounts, and copies changed identity fields into account attributes with the same name. |
+| leaver | `{ employeeId or identityId, terminationDate? }` | Sets status `terminated`, revokes privileged entitlements, then disables or deletes each account according to the application's `leaverAction`. |
+| rehire | `{ employeeId or identityId, hireDate?, changes? }` | Only for terminated identities. Reactivates, re-enables accounts and re-grants birthright access. Privileged access is not restored. |
+
+- **External applications:** applications in `external` provisioning mode get a
+  `skipped` step. The IGA platform is expected to make those changes through SCIM or REST.
+- **Response:** the stored event, with `before` and `after` identity snapshots and
+  ordered `steps` (`action`, `result`, `message`, `detail`, and the related
+  application, account and entitlement IDs).
+- **Status codes:** 201 on success, 200 for a dry run, 422 when the event failed.
+- **Failures:** an event that breaks a rule (for example rehiring an active employee, or a
+  joiner with an existing employee ID) is stored as `failed` and changes nothing.
+
+**History:** `GET /api/v1/lifecycle/events`, with filters `type`, `status`, `identityId`
+and `dryRun`, newest first. `GET /api/v1/lifecycle/events/{id}` returns one event with
+its steps.
+
+**Birthright rules:** CRUD at `/api/v1/birthright-rules`, with body
+`{ applicationId, name, criteria, entitlementIds, enabled }`. `criteria` matches the
+identity's `department`, `title` and `location` exactly, and every key must match.
+`{}` matches everyone.
+
+**Audit log:** `GET /api/v1/audit` lists every change from REST, SCIM and lifecycle
+events, newest first. Filters: `targetType`, `targetId`, `action`, `source`, `actor`,
+`success`.
+
 ## SCIM 2.0
 
 Base URL: `/scim/v2/{applicationKey}`, for example `/scim/v2/ad`. Point each IGA

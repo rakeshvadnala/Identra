@@ -139,7 +139,7 @@ table; that is cheaper to add before Phase 2 than after.
    redacted logging, health endpoint, CI. **(done)**
 2. REST APIs for identities, accounts, applications, groups and entitlements; SCIM 2.0;
    sample data. **(done)**
-3. Lifecycle engine, birthright rules, dry runs, event history, audit log.
+3. Lifecycle engine, birthright rules, dry runs, event history, audit log. **(done)**
 4. Admin UI and dashboards.
 5. Authentication methods, scopes, admin sessions, rate limiting, OpenAPI docs.
 6. Container image, Render and Neon deployment, Pages docs site.

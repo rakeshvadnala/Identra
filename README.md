@@ -6,8 +6,8 @@ entitlements, so you can test integrations with SailPoint IdentityIQ, SailPoint
 Identity Security Cloud, Saviynt Enterprise Identity Cloud, or any REST or SCIM 2.0
 client, without a live enterprise environment.
 
-> **Status: Phase 2 of 6.** REST and SCIM 2.0 APIs for identities, accounts, applications,
-> groups and entitlements, with sample data. See [docs/api.md](docs/api.md) for usage and
+> **Status: Phase 3 of 6.** REST and SCIM 2.0 APIs, sample data, and joiner/mover/leaver/rehire
+> simulation with event history and an audit log. See [docs/api.md](docs/api.md) for usage and
 > [docs/architecture.md](docs/architecture.md) for the design and roadmap.
 
 ## Requirements
@@ -78,6 +78,7 @@ deployments, set real environment variables instead.
 |---|---|
 | `GET /health` | Version and database status. `200` when the database answers, `503` when it doesn't. |
 | `/api/v1/identities`, `/applications`, `/accounts`, `/entitlements`, `/groups` | REST resources, see [docs/api.md](docs/api.md) |
+| `/api/v1/lifecycle/{joiner,mover,leaver,rehire}`, `/lifecycle/events`, `/birthright-rules`, `/audit` | Lifecycle simulation and history |
 | `/scim/v2/{applicationKey}/Users`, `/Groups`, `/Schemas`, ... | SCIM 2.0 service per application |
 
 Errors use RFC 9457 problem details (`application/problem+json`).
