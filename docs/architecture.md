@@ -57,7 +57,9 @@ LifecycleEvent 1 ── * LifecycleStep         AuditLog (every change)
 
 Authentication tables (API clients, OAuth tokens, admin users) are added in Phase 5.
 
-## API surface (planned)
+## API surface
+
+See [api.md](api.md) for usage.
 
 - **REST** under `/api/v1`: identities (including bulk), accounts (enable, disable,
   provision, deprovision), applications and their schemas, groups, entitlements,
@@ -68,9 +70,6 @@ Authentication tables (API clients, OAuth tokens, admin users) are added in Phas
   `ServiceProviderConfig`, `ResourceTypes` and `Schemas`; the filter operators
   `eq co sw pr and or`; `startIndex`/`count` paging; PATCH add, remove and replace; and
   the Enterprise User extension.
-- **Legacy compatibility**: simple employee and group endpoints (enable, disable,
-  add group, remove group, set password) mapped onto an HR source application, for
-  connectors built against that style of API.
 - **Errors** use RFC 9457 problem details (`application/problem+json`); SCIM endpoints
   use the SCIM error format.
 
@@ -139,7 +138,7 @@ table; that is cheaper to add before Phase 2 than after.
 1. Repository, workspace layout, PostgreSQL schema and migration, config validation,
    redacted logging, health endpoint, CI. **(done)**
 2. REST APIs for identities, accounts, applications, groups and entitlements; SCIM 2.0;
-   legacy routes; sample data.
+   sample data. **(done)**
 3. Lifecycle engine, birthright rules, dry runs, event history, audit log.
 4. Admin UI and dashboards.
 5. Authentication methods, scopes, admin sessions, rate limiting, OpenAPI docs.

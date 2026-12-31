@@ -9,7 +9,7 @@ const logger = createLogger("silent");
 
 function appWithDb(up: boolean) {
   const db = { $queryRaw: (async () => (up ? [1] : Promise.reject(new Error("down")))) as never };
-  return createApp({ config, db, logger });
+  return createApp({ config, db: db as never, logger });
 }
 
 describe("GET /health", () => {

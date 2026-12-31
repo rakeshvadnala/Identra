@@ -8,5 +8,7 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     globalSetup: ["test/global-setup.ts"],
+    // Database test files share one database and reseed it, so they run one at a time.
+    fileParallelism: false,
   },
 });

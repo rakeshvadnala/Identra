@@ -6,9 +6,9 @@ entitlements, so you can test integrations with SailPoint IdentityIQ, SailPoint
 Identity Security Cloud, Saviynt Enterprise Identity Cloud, or any REST or SCIM 2.0
 client, without a live enterprise environment.
 
-> **Status: Phase 1 of 6.** The foundation is in place: database schema, configuration,
-> logging, health check, tests and CI. The identity APIs arrive in Phase 2. See
-> [docs/architecture.md](docs/architecture.md) for the design and the roadmap.
+> **Status: Phase 2 of 6.** REST and SCIM 2.0 APIs for identities, accounts, applications,
+> groups and entitlements, with sample data. See [docs/api.md](docs/api.md) for usage and
+> [docs/architecture.md](docs/architecture.md) for the design and roadmap.
 
 ## Requirements
 
@@ -22,6 +22,7 @@ npm install                 # also generates the Prisma client
 cp .env.example .env        # then adjust DATABASE_URL if needed
 docker compose up -d        # local PostgreSQL on port 5433 (skip if you have your own)
 npm run db:deploy           # apply migrations
+npm run db:seed             # load sample data (deletes existing data)
 npm run dev                 # http://localhost:3000/health
 ```
 
@@ -52,6 +53,7 @@ TEST_DATABASE_URL=postgresql://identra:choose-a-local-password@localhost:5432/id
 | `npm run typecheck` | TypeScript check without emitting |
 | `npm run db:migrate` | Create and apply a new migration after editing `server/prisma/schema.prisma` |
 | `npm run db:deploy` | Apply pending migrations (deployments, CI) |
+| `npm run db:seed` | Replace all data with the sample data set |
 
 ## Configuration
 
@@ -75,6 +77,8 @@ deployments, set real environment variables instead.
 | Method and path | Description |
 |---|---|
 | `GET /health` | Version and database status. `200` when the database answers, `503` when it doesn't. |
+| `/api/v1/identities`, `/applications`, `/accounts`, `/entitlements`, `/groups` | REST resources, see [docs/api.md](docs/api.md) |
+| `/scim/v2/{applicationKey}/Users`, `/Groups`, `/Schemas`, ... | SCIM 2.0 service per application |
 
 Errors use RFC 9457 problem details (`application/problem+json`).
 

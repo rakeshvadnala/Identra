@@ -7,13 +7,18 @@ import type { Config } from "./config.js";
 import type { Db } from "./db.js";
 import { errorHandler, notFound } from "./http/errors.js";
 import { redactUrl } from "./logger.js";
+import { accountsRouter } from "./routes/accounts.js";
+import { applicationsRouter } from "./routes/applications.js";
+import { entitlementsRouter } from "./routes/entitlements.js";
+import { identitiesRouter } from "./routes/identities.js";
+import { scimRouter } from "./scim/router.js";
 
 // Resolves to server/package.json from both src/ and dist/.
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
 export interface AppDeps {
   config: Config;
-  db: Pick<Db, "$queryRaw">;
+  db: Db;
   logger: Logger;
 }
 
@@ -48,6 +53,13 @@ export function createApp({ db, logger }: AppDeps) {
       database,
     });
   });
+
+  app.use("/api/v1/identities", identitiesRouter(db));
+  app.use("/api/v1/applications", applicationsRouter(db));
+  app.use("/api/v1/accounts", accountsRouter(db));
+  app.use("/api/v1/entitlements", entitlementsRouter(db));
+  app.use("/api/v1/groups", entitlementsRouter(db, "group"));
+  app.use("/scim/v2/:appKey", scimRouter(db, logger));
 
   app.use(notFound);
   app.use(errorHandler(logger));
