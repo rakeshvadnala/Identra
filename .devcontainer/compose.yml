@@ -5,7 +5,13 @@ services:
     image: mcr.microsoft.com/devcontainers/javascript-node:24
     volumes:
       - ../..:/workspaces:cached
-    command: sleep infinity
+    # Runs on every container start, including a Codespace resuming. Lifecycle hooks such as
+    # postStartCommand can't do this: their background processes are killed when the hook ends.
+    # Waits for the first build, then keeps the server running (it dies while a rebuild reinstalls).
+    command: >-
+      bash -c 'cd /workspaces/Identra;
+      until [ -f .env ] && [ -f server/dist/index.js ]; do sleep 5; done;
+      while true; do npm start >> /tmp/identra.log 2>&1; sleep 5; done'
     environment:
       DATABASE_URL: postgresql://identra:identra@db:5432/identra
       TEST_DATABASE_URL: postgresql://identra:identra@db:5432/identra_test
