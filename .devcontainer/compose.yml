@@ -5,19 +5,31 @@ services:
     image: mcr.microsoft.com/devcontainers/javascript-node:24
     volumes:
       - ../..:/workspaces:cached
-    # Runs on every container start, including a Codespace resuming. Lifecycle hooks such as
-    # postStartCommand can't do this: their background processes are killed when the hook ends.
-    # Waits for the first build, then keeps the server running (it dies while a rebuild reinstalls).
-    command: >-
-      bash -c 'cd /workspaces/Identra;
-      until [ -f .env ] && [ -f server/dist/index.js ]; do sleep 5; done;
-      while true; do npm start >> /tmp/identra.log 2>&1; sleep 5; done'
+    command: sleep infinity
     environment:
       DATABASE_URL: postgresql://identra:identra@db:5432/identra
       TEST_DATABASE_URL: postgresql://identra:identra@db:5432/identra_test
     depends_on:
       db:
         condition: service_healthy
+
+
+  # The Identra server in its own container, so Docker starts it on every Codespace start and
+  # restarts it if it stops (lifecycle hooks can't keep a process alive). It shares the app
+  # container's network, so port 3000 is forwarded from there.
+  identra:
+    image: mcr.microsoft.com/devcontainers/javascript-node:24
+    volumes:
+      - ../..:/workspaces:cached
+    network_mode: service:app
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://identra:identra@db:5432/identra
+    # Waits for the first build by postCreateCommand; exits (and is restarted) while a rebuild reinstalls.
+    command: >-
+      bash -c 'cd /workspaces/Identra;
+      until [ -f .env ] && [ -f server/dist/index.js ]; do sleep 5; done;
+      mkdir -p logs; exec npm start >> logs/identra.log 2>&1'
 
   db:
     image: postgres:17

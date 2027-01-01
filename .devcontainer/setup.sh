@@ -21,5 +21,5 @@ npm run db:seed
 npm run build
 
 echo
-echo "Identra is ready. It starts by itself each time the Codespace starts (log: /tmp/identra.log)."
+echo "Identra is ready. It runs in the identra container, starts with the Codespace, and logs to logs/identra.log."
 echo "Admin sign-in: admin, with the ADMIN_PASSWORD in .env"
